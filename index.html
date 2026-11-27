@@ -629,6 +629,12 @@
             <p class="mt-2 text-sm sm:text-base max-w-3xl" style="color:var(--muted)">
               Unified IPv4 &amp; IPv6 subnet calculator with automated protocol detection, prefix calculation, and MikroTik RouterOS CLI export.
             </p>
+            <!-- Visitor's own public IP + ISP -->
+            <div id="my-conn" class="mt-3 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2 text-xs sm:text-sm"
+              style="background:var(--input);border:1px solid var(--line)" aria-live="polite">
+              <span class="isp-dot"></span>
+              <span class="mono" style="color:var(--muted)">Detecting your connection...</span>
+            </div>
           </div>
           <!-- Real-time protocol detection pill badge -->
           <div class="inline-flex items-center gap-2">
@@ -658,7 +664,7 @@
                 </div>
                 <div class="relative">
                   <input id="ip" type="text" autocomplete="off" spellcheck="false"
-                    value="192.168.1.50" placeholder="e.g. 192.168.1.50 or 2001:db8::1"
+                    value="" placeholder="e.g. 192.168.1.50 or 2001:db8::1"
                     class="field mono w-full px-3.5 py-2.5 text-base sm:text-sm font-medium"
                     aria-describedby="ip-msg">
                 </div>
@@ -1648,6 +1654,63 @@
           }
         }, 500);
       }
+
+      // Visitor's own public IP + ISP (shown under the tagline)
+      (function myConnection() {
+        const box = $('my-conn');
+        if (!box) return;
+        const muted = (t) => '<span class="mono" style="color:var(--muted)">' + t + '</span>';
+        const strong = (t) => '<span class="mono font-semibold" style="color:var(--text)">' + esc(t) + '</span>';
+        const dot = '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok)"></span>';
+
+        function show(ip, isp, asn, loc) {
+          box.innerHTML = dot
+            + muted('Your IP') + strong(ip)
+            + (isp ? muted('ISP') + strong(isp) : '')
+            + (asn ? muted('ASN') + strong(asn) : '')
+            + (loc ? muted(esc(loc)) : '');
+        }
+        const fail = () => { box.innerHTML = muted('Your connection info is unavailable right now.'); };
+
+        (async () => {
+          const ctl = new AbortController();
+          const timer = setTimeout(() => ctl.abort(), 8000);
+          try {
+            // 1) ipwho.is with no argument returns the caller's own IP with ISP/ASN
+            try {
+              const r = await fetch('https://ipwho.is/', { signal: ctl.signal });
+              if (r.ok) {
+                const d = await r.json();
+                if (d && d.success !== false && d.ip) {
+                  const c = d.connection || {};
+                  show(d.ip, c.isp || c.org || '', c.asn ? 'AS' + c.asn : '',
+                    [d.city, d.country_code].filter(Boolean).join(', '));
+                  return;
+                }
+              }
+            } catch (e) { if (ctl.signal.aborted) throw e; }
+
+            // 2) Fallback: ipify for the IP, RIPEstat for ISP/ASN
+            const ri = await fetch('https://api64.ipify.org?format=json', { signal: ctl.signal });
+            if (!ri.ok) throw new Error('ip lookup failed');
+            const ip = (await ri.json()).ip;
+            if (!ip) throw new Error('no ip');
+            let isp = '', asn = '';
+            try {
+              const rr = await fetch('https://stat.ripe.net/data/prefix-overview/data.json?resource=' + encodeURIComponent(ip), { signal: ctl.signal });
+              if (rr.ok) {
+                const a = ((await rr.json()).data || {}).asns;
+                if (a && a[0]) { isp = a[0].holder || ''; asn = 'AS' + a[0].asn; }
+              }
+            } catch (e) { if (ctl.signal.aborted) throw e; }
+            show(ip, isp, asn, '');
+          } catch (e) {
+            fail();
+          } finally {
+            clearTimeout(timer);
+          }
+        })();
+      })();
 
       // MikroTik Export Modal Logic
       const modal = $('modal'), mOut = $('m-out'), mCopy = $('m-copy'), mProtoBadge = $('m-protocol-badge');
