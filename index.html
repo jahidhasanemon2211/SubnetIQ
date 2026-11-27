@@ -438,6 +438,24 @@
       flex-shrink: 0;
     }
 
+    /* Promo card */
+    .promo-card {
+      text-decoration: none;
+      color: inherit;
+      transition: border-color .15s ease, transform .15s ease;
+    }
+    .promo-card:hover,
+    .promo-card:focus-visible {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .promo-card:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .promo-card:hover .promo-arrow { transform: translate(2px, -2px); }
+    .promo-arrow { transition: transform .15s ease; }
+
     /* ISP/ASN inline card */
     .isp-dot {
       display: inline-block;
@@ -697,6 +715,25 @@
             </div>
             <dl id="results" class="mt-2"></dl>
           </section>
+
+          <!-- Promo: Prefixly -->
+          <a href="https://prefixly.pages.dev/" target="_blank" rel="noopener noreferrer" class="panel promo-card block p-5 sm:p-6"
+            aria-label="Prefixly – IP and ASN intelligence console (opens in a new tab)">
+            <div class="flex items-center justify-between gap-3 mb-2">
+              <span class="mono text-xs font-semibold uppercase tracking-wider" style="color:var(--muted)">Also try</span>
+              <span class="mono text-xs px-2 py-0.5 rounded-full border" style="color:var(--accent);border-color:rgba(239,68,68,0.3);background:rgba(239,68,68,0.12)">Free tool</span>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-semibold">Prefixly</h2>
+                <p class="text-sm mt-1" style="color:var(--muted)">IP &amp; ASN intelligence console. Look up prefixes, upstreams, peers, WHOIS/RDAP, RPKI and reputation.</p>
+              </div>
+              <svg class="promo-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;color:var(--accent)">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </div>
+          </a>
 
         </div>
 
