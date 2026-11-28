@@ -438,6 +438,621 @@
       flex-shrink: 0;
     }
 
+    /* ===== Animated 3D bit map ===== */
+    .viz-key {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+    }
+
+    .viz-key-net {
+      background: #EF4444;
+      box-shadow: 0 0 8px rgba(239, 68, 68, .7);
+    }
+
+    .viz-key-host {
+      background: #10B981;
+      box-shadow: 0 0 8px rgba(16, 185, 129, .6);
+    }
+
+    .viz-stage {
+      position: relative;
+      height: 340px;
+      margin-top: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1100px;
+      perspective-origin: 50% 35%;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background:
+        radial-gradient(ellipse at 50% 90%, rgba(239, 68, 68, .14), transparent 62%),
+        radial-gradient(ellipse at 50% 0%, rgba(16, 185, 129, .08), transparent 55%),
+        var(--input);
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .viz-world {
+      --S: 36px;
+      --gap: 6px;
+      --rgap: 12px;
+      --cols: 8;
+      --Hn: 34px;
+      --Hh: 7px;
+      display: grid;
+      grid-template-columns: repeat(var(--cols), var(--S));
+      gap: var(--rgap) var(--gap);
+      transform-style: preserve-3d;
+      transform: rotateX(66deg) rotateZ(-32deg);
+      will-change: transform;
+    }
+
+    .bit {
+      --H: var(--Hh);
+      --top: linear-gradient(135deg, #475569, #334155);
+      --w1: #1E293B;
+      --w2: #172033;
+      position: relative;
+      width: var(--S);
+      height: var(--S);
+      transform-style: preserve-3d;
+      animation:
+        bit-in .6s cubic-bezier(.2, .8, .2, 1) both,
+        bit-bob 3.6s ease-in-out infinite both;
+      animation-delay:
+        calc(var(--i) * 8ms),
+        calc(var(--c) * 110ms + var(--r) * 170ms);
+    }
+
+    .bit.net {
+      --H: var(--Hn);
+      --top: linear-gradient(135deg, #F87171, #DC2626);
+      --w1: #B91C1C;
+      --w2: #8F1616;
+    }
+
+    .bit.host {
+      --H: var(--Hh);
+      --top: linear-gradient(135deg, #34D399, #059669);
+      --w1: #047857;
+      --w2: #065F46;
+    }
+
+    .bit.off.pre {
+      --H: calc(var(--Hn) * .55);
+    }
+
+    .bit>i {
+      position: absolute;
+      display: block;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transition: height .5s ease, width .5s ease, transform .5s ease, background .3s ease;
+    }
+
+    .bit .f-top {
+      inset: 0;
+      transform: translateZ(var(--H));
+      background: var(--top);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: 600 calc(var(--S) * .46) / 1 'IBM Plex Mono', ui-monospace, monospace;
+      color: rgba(255, 255, 255, .96);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+    }
+
+    .bit.edge .f-top {
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .85), 0 0 16px rgba(239, 68, 68, .9);
+    }
+
+    .bit .f-s {
+      left: 0;
+      bottom: 0;
+      width: 100%;
+      height: var(--H);
+      transform-origin: bottom;
+      transform: rotateX(-90deg);
+      background: var(--w1);
+    }
+
+    .bit .f-n {
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: var(--H);
+      transform-origin: top;
+      transform: rotateX(90deg);
+      background: var(--w1);
+    }
+
+    .bit .f-e {
+      right: 0;
+      top: 0;
+      height: 100%;
+      width: var(--H);
+      transform-origin: right;
+      transform: rotateY(90deg);
+      background: var(--w2);
+    }
+
+    .bit .f-w {
+      left: 0;
+      top: 0;
+      height: 100%;
+      width: var(--H);
+      transform-origin: left;
+      transform: rotateY(-90deg);
+      background: var(--w2);
+    }
+
+    /* Entrance: rise from below (translate keeps preserve-3d intact) + fade the leaf faces */
+    @keyframes bit-in {
+      from {
+        translate: 0 0 -70px;
+      }
+
+      to {
+        translate: 0 0 0;
+      }
+    }
+
+    @keyframes face-in {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    .bit>i {
+      animation: face-in .6s ease both;
+      animation-delay: calc(var(--i) * 8ms);
+    }
+
+    @keyframes bit-bob {
+
+      0%,
+      100% {
+        transform: translateZ(0);
+      }
+
+      50% {
+        transform: translateZ(5px);
+      }
+    }
+
+    .viz-empty {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 10px;
+      text-align: center;
+      font-size: .75rem;
+      color: var(--muted);
+      pointer-events: none;
+      transition: opacity .3s ease;
+    }
+
+    .viz-empty.is-off {
+      opacity: 0;
+    }
+
+    .viz-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .viz-stats>div {
+      background: var(--input);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .viz-stats dt {
+      font-size: .68rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      color: var(--muted);
+    }
+
+    .viz-stats dd {
+      margin-top: 2px;
+      font-size: 1rem;
+      font-weight: 600;
+      word-break: break-all;
+    }
+
+    @media (max-width: 640px) {
+      .viz-stage {
+        height: 300px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .bit,
+      .bit>i {
+        animation: none;
+      }
+    }
+
+    /* ===== Full 3D scene mode (game-like world) ===== */
+    #stage3d,
+    #hud3d {
+      --star: #FFFFFF;
+      --grid: rgba(239, 68, 68, .42);
+      --grid2: rgba(16, 185, 129, .30);
+      --ringc: rgba(239, 68, 68, .55);
+      --ringg: rgba(239, 68, 68, .22);
+      --padc: rgba(239, 68, 68, .34);
+    }
+
+    [data-theme="light"] #stage3d,
+    [data-theme="light"] #hud3d {
+      --star: #94A3B8;
+      --grid: rgba(239, 68, 68, .26);
+      --grid2: rgba(16, 185, 129, .22);
+      --ringc: rgba(239, 68, 68, .5);
+      --ringg: rgba(239, 68, 68, .14);
+      --padc: rgba(239, 68, 68, .26);
+    }
+
+    body.scene3d {
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    body.scene3d>main {
+      display: none;
+    }
+
+    #stage3d {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      overflow: hidden;
+      overflow: clip;
+      perspective: 1500px;
+      perspective-origin: 50% 48%;
+      cursor: grab;
+      background:
+        radial-gradient(ellipse 70% 50% at 50% 35%, rgba(239, 68, 68, .13), transparent 70%),
+        radial-gradient(ellipse 80% 40% at 50% 100%, rgba(16, 185, 129, .10), transparent 70%),
+        var(--bg);
+    }
+
+    #stage3d.is-dragging {
+      cursor: grabbing;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #world3d {
+      --R: 640;
+      position: absolute;
+      left: 50%;
+      top: calc(50% + 24px);
+      width: 0;
+      height: 0;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    #world3d .floor3d {
+      position: absolute;
+      left: -1400px;
+      top: -1400px;
+      width: 2800px;
+      height: 2800px;
+      transform: translateY(400px) rotateX(90deg);
+      background:
+        repeating-linear-gradient(0deg, var(--grid) 0 2px, transparent 2px 120px),
+        repeating-linear-gradient(90deg, var(--grid2) 0 2px, transparent 2px 120px);
+      -webkit-mask-image: radial-gradient(circle at center, #000 0, #000 22%, transparent 64%);
+      mask-image: radial-gradient(circle at center, #000 0, #000 22%, transparent 64%);
+      pointer-events: none;
+    }
+
+    #world3d .ring3d {
+      position: absolute;
+      border-radius: 50%;
+      border: 1.5px solid var(--ringc);
+      box-shadow: 0 0 30px var(--ringg), inset 0 0 30px var(--ringg);
+      transform: translateY(398px) rotateX(90deg);
+      pointer-events: none;
+    }
+
+    #world3d .ring-a {
+      left: -640px;
+      top: -640px;
+      width: 1280px;
+      height: 1280px;
+    }
+
+    #world3d .ring-b {
+      left: -430px;
+      top: -430px;
+      width: 860px;
+      height: 860px;
+      border-style: dashed;
+      border-color: rgba(16, 185, 129, .45);
+      box-shadow: 0 0 24px rgba(16, 185, 129, .15);
+      animation: ring-spin 80s linear infinite;
+    }
+
+    @keyframes ring-spin {
+      to {
+        rotate: 360deg;
+      }
+    }
+
+    #world3d .pad3d {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: var(--pw, 600px);
+      height: 380px;
+      transform: rotateY(calc(var(--ang) * -1deg)) translateZ(calc(var(--R) * -1px)) translateY(396px) rotateX(90deg) translate(-50%, -50%);
+      transform-origin: 0 0;
+      background: radial-gradient(ellipse at center, var(--padc), transparent 68%);
+      opacity: .35;
+      transition: opacity .5s ease;
+      pointer-events: none;
+    }
+
+    #world3d .pad3d.is-focus {
+      opacity: 1;
+    }
+
+    #world3d .star3d {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: var(--sz);
+      height: var(--sz);
+      margin: calc(var(--sz) * -.5) 0 0 calc(var(--sz) * -.5);
+      border-radius: 50%;
+      background: var(--star);
+      box-shadow: 0 0 8px var(--star);
+      transform: translate3d(var(--x), var(--y), var(--z));
+      animation: star-tw 3.4s ease-in-out infinite;
+      animation-delay: var(--d);
+      pointer-events: none;
+    }
+
+    @keyframes star-tw {
+
+      0%,
+      100% {
+        opacity: .2;
+      }
+
+      50% {
+        opacity: 1;
+      }
+    }
+
+    /* Panels placed on a ring around the camera */
+    body.scene3d .p3d {
+      position: absolute !important;
+      left: 0 !important;
+      top: 0 !important;
+      margin: 0 !important;
+      width: var(--w) !important;
+      max-width: none !important;
+      transform: rotateY(calc(var(--ang) * -1deg)) translateZ(calc(var(--R) * -1px)) translate(-50%, var(--top)) !important;
+      transform-origin: 0 0 !important;
+      opacity: .5;
+      transition: opacity .45s ease, box-shadow .45s ease;
+      animation: p3d-bob 7s ease-in-out infinite;
+      animation-delay: calc(var(--k) * -1.7s);
+    }
+
+    body.scene3d .p3d.is-focus {
+      opacity: 1;
+      animation-play-state: paused;
+    }
+
+    /* Panels on the far side of the ring are hidden so they never block clicks or focus */
+    body.scene3d .p3d.is-far {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .35s ease, visibility 0s linear .35s;
+    }
+
+    body.scene3d .p3d.panel.is-focus {
+      box-shadow:
+        0 0 0 1px rgba(239, 68, 68, .5),
+        0 0 60px rgba(239, 68, 68, .16),
+        0 30px 80px rgba(0, 0, 0, .55);
+    }
+
+    @keyframes p3d-bob {
+
+      0%,
+      100% {
+        translate: 0 0 0;
+      }
+
+      50% {
+        translate: 0 -8px 0;
+      }
+    }
+
+    body.scene3d .p3d-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    body.scene3d .p3d-stack>header {
+      margin-bottom: 0 !important;
+    }
+
+    body.scene3d .p3d-stack>footer {
+      margin-top: .25rem !important;
+    }
+
+    body.scene3d #all-wrap.p3d:not(.hidden) {
+      display: flex;
+      flex-direction: column;
+      max-height: min(640px, 72vh);
+    }
+
+    body.scene3d #all-wrap.p3d #all-table {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+    }
+
+    /* HUD */
+    #hud3d {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    #hud3d>* {
+      pointer-events: auto;
+    }
+
+    #hud3d .hud-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+    }
+
+    #hud3d .hud-top .terminal-titlebar {
+      border-radius: 0 !important;
+      margin: 0 !important;
+      background: var(--tb-bg);
+      border-bottom: 1px solid var(--line) !important;
+    }
+
+    #hud3d .hud-nav {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      max-width: calc(100vw - 24px);
+      background: var(--surface);
+      border: 1px solid var(--line-2);
+      border-radius: 999px;
+      box-shadow: 0 10px 34px rgba(0, 0, 0, .5);
+    }
+
+    #hud3d .hud-nav {
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    #hud3d .hud-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    #hud3d .hud-nav>* {
+      flex: 0 0 auto;
+    }
+
+    @media (max-width: 640px) {
+      #hud3d .hud-hint {
+        display: none;
+      }
+    }
+
+    #hud3d .hud-sep {
+      width: 1px;
+      height: 20px;
+      margin: 0 4px;
+      background: var(--line-2);
+    }
+
+    .hud-btn {
+      font: 500 .8rem 'IBM Plex Mono', ui-monospace, monospace;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color .2s ease, background .2s ease, box-shadow .2s ease;
+    }
+
+    .hud-btn:hover:not(:disabled) {
+      color: var(--text);
+      background: var(--surface-2);
+    }
+
+    .hud-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .hud-btn[aria-current="true"] {
+      color: #fff;
+      background: var(--accent);
+      box-shadow: 0 0 18px rgba(239, 68, 68, .5);
+    }
+
+    .hud-btn:disabled {
+      opacity: .35;
+      cursor: not-allowed;
+    }
+
+    #hud3d .hud-hint {
+      position: absolute;
+      left: 50%;
+      bottom: 74px;
+      transform: translateX(-50%);
+      font-size: .7rem;
+      color: var(--muted);
+      text-align: center;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .enter3d-btn {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 40;
+      background: var(--surface);
+      border: 1px solid var(--line-2);
+      box-shadow: 0 8px 26px rgba(0, 0, 0, .45);
+      color: var(--text);
+    }
+
+    .enter3d-btn[hidden] {
+      display: none;
+    }
+
+    #stage3d {
+      touch-action: none;
+    }
+
+    body.scene3d .p3d {
+      touch-action: pan-y;
+    }
+
     /* Promo card */
     .promo-card {
       text-decoration: none;
@@ -616,7 +1231,7 @@
   <main class="mx-auto w-full max-w-7xl 2xl:max-w-[1600px] px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
 
     <!-- macOS Terminal Titlebar -->
-    <div class="terminal-titlebar mb-0 rounded-b-none"
+    <div id="titlebar" class="terminal-titlebar mb-0 rounded-b-none"
       style="border-bottom:1px solid var(--line);border-radius:12px 12px 0 0;margin-bottom:0;">
       <div class="dots">
         <span class="dot-close" title="Close"></span>
@@ -635,7 +1250,7 @@
       class="sm:p-6 lg:p-8">
 
       <!-- Header -->
-      <header class="mb-6 sm:mb-8">
+      <header id="p-head" class="mb-6 sm:mb-8">
         <div class="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 class="flex items-center gap-3 text-2xl sm:text-3xl font-semibold tracking-tight">
@@ -671,7 +1286,7 @@
         <div class="grid gap-5 lg:sticky lg:top-6">
 
           <!-- Inputs Panel -->
-          <section class="panel p-5 sm:p-6" aria-label="IP and Subnet Inputs">
+          <section id="p-inputs" class="panel p-5 sm:p-6" aria-label="IP and Subnet Inputs">
             <div class="grid gap-5">
 
               <!-- Unified IP Input with Live Detection -->
@@ -706,7 +1321,7 @@
           </section>
 
           <!-- Results Panel -->
-          <section class="panel p-5 sm:p-6" aria-label="Calculated Subnet Results">
+          <section id="p-results" class="panel p-5 sm:p-6" aria-label="Calculated Subnet Results">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
               <h2 class="text-base font-semibold">Subnet Details</h2>
               <div>
@@ -717,7 +1332,7 @@
           </section>
 
           <!-- Promo: Prefixly -->
-          <a href="https://prefixly.pages.dev/" target="_blank" rel="noopener noreferrer" class="panel promo-card block p-5 sm:p-6"
+          <a id="p-promo" href="https://prefixly.pages.dev/" target="_blank" rel="noopener noreferrer" class="panel promo-card block p-5 sm:p-6"
             aria-label="Prefixly – IP and ASN intelligence console (opens in a new tab)">
             <div class="flex items-center justify-between gap-3 mb-2">
               <span class="mono text-xs font-semibold uppercase tracking-wider" style="color:var(--muted)">Also try</span>
@@ -737,20 +1352,45 @@
 
         </div>
 
-        <!-- Right Column: Subnet Breakdown & Table -->
-        <section id="all-wrap" class="panel p-5 sm:p-6 hidden" aria-labelledby="all-title">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-2">
+        <!-- Right Column: Animated 3D bit map -->
+        <section id="viz-panel" class="panel viz-panel p-5 sm:p-6 lg:sticky lg:top-6" aria-labelledby="viz-title">
+          <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 id="all-title" class="text-base font-semibold"></h2>
-              <p id="all-sub" class="text-sm mt-1" style="color:var(--muted)"></p>
+              <h2 id="viz-title" class="text-base font-semibold">Address bit map</h2>
+              <p id="viz-sub" class="text-sm mt-1" style="color:var(--muted)">Every bit of the address in 3D. Move your cursor over it to tilt.</p>
+            </div>
+            <div class="flex items-center gap-3 mono text-xs" style="color:var(--muted)">
+              <span class="inline-flex items-center gap-1.5"><i class="viz-key viz-key-net"></i>Network</span>
+              <span class="inline-flex items-center gap-1.5"><i class="viz-key viz-key-host"></i>Host</span>
             </div>
           </div>
-          <div id="all-table" class="mt-4 overflow-x-auto"></div>
+
+          <div id="viz-stage" class="viz-stage" role="img" aria-label="3D bit map of the IP address showing network and host bits">
+            <div id="viz-world" class="viz-world"></div>
+            <p id="viz-empty" class="viz-empty mono">Enter an IP address to light up its bits</p>
+          </div>
+
+          <dl class="viz-stats mono">
+            <div><dt>Network bits</dt><dd id="viz-net">–</dd></div>
+            <div><dt>Host bits</dt><dd id="viz-host">–</dd></div>
+            <div><dt>Addresses</dt><dd id="viz-addr">–</dd></div>
+          </dl>
         </section>
 
       </div><!-- end grid -->
 
-      <footer class="mt-12 text-center text-sm border-t pt-6" style="border-color:var(--line);color:var(--muted)">
+      <!-- Subnet / pool table (full width, below the panels) -->
+      <section id="all-wrap" class="panel p-5 sm:p-6 hidden mt-6" aria-labelledby="all-title">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2">
+          <div>
+            <h2 id="all-title" class="text-base font-semibold"></h2>
+            <p id="all-sub" class="text-sm mt-1" style="color:var(--muted)"></p>
+          </div>
+        </div>
+        <div id="all-table" class="mt-4 overflow-x-auto"></div>
+      </section>
+
+      <footer id="p-foot" class="mt-12 text-center text-sm border-t pt-6" style="border-color:var(--line);color:var(--muted)">
         <!-- Centered aesthetic row of SVG social media icon links -->
         <div class="flex items-center justify-center gap-2.5 sm:gap-3 mb-4 flex-wrap">
           <!-- Portfolio / Website -->
@@ -1274,8 +1914,13 @@
         });
       }
 
-      // Main Update Function
+      // Main Update Function (core calc, then refresh the 3D bit map)
       function update() {
+        updateCore();
+        vizUpdate();
+      }
+
+      function updateCore() {
         const rawInput = ipEl.value.trim();
         const parts = rawInput.split('/');
         const ipOnly = parts[0].trim();
@@ -1334,6 +1979,7 @@
           current = {
             version: 4,
             ip: parsed.octets.join('.'),
+            octets: parsed.octets,
             cidr,
             list: out.list,
             net: out.net,
@@ -1382,6 +2028,7 @@
             version: 6,
             ip: out.net,
             rawIp: wordsToCompressed(parsed.words),
+            words: parsed.words,
             cidr,
             list: out.list,
             net: out.net,
@@ -1869,6 +2516,126 @@
         setTimeout(() => { mCopy.textContent = 'Copy to Clipboard'; mCopy.classList.remove('done'); }, 1800);
       });
 
+      // ===== Animated 3D bit map =====
+      const vizStage = $('viz-stage'), vizWorld = $('viz-world'), vizEmpty = $('viz-empty');
+      const vizNetEl = $('viz-net'), vizHostEl = $('viz-host'), vizAddrEl = $('viz-addr');
+      const vizReduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const VIZ_RX = 66, VIZ_RZ = -32;
+      let vizBits = 0, vizRecs = [], vizGeom = null, vizK = 1;
+      let vizTx = 0, vizTy = 0, vizCx = 0, vizCy = 0;
+      let vizRaf = 0, vizVisible = true;
+
+      function vizBuild(bits) {
+        const v6 = bits === 128;
+        const cols = v6 ? 16 : 8;
+        const g = { cols, rows: bits / cols, S: v6 ? 22 : 36, gap: v6 ? 4 : 6, rgap: v6 ? 8 : 12, Hn: v6 ? 18 : 34, Hh: v6 ? 3 : 7 };
+        vizBits = bits; vizGeom = g; vizRecs = [];
+        vizWorld.style.setProperty('--cols', cols);
+        vizWorld.style.setProperty('--S', g.S + 'px');
+        vizWorld.style.setProperty('--gap', g.gap + 'px');
+        vizWorld.style.setProperty('--rgap', g.rgap + 'px');
+        vizWorld.style.setProperty('--Hn', g.Hn + 'px');
+        vizWorld.style.setProperty('--Hh', g.Hh + 'px');
+        vizWorld.textContent = '';
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < bits; i++) {
+          const b = document.createElement('div');
+          b.className = 'bit off';
+          b.style.setProperty('--i', i);
+          b.style.setProperty('--r', Math.floor(i / cols));
+          b.style.setProperty('--c', i % cols);
+          b.innerHTML = '<i class="f-top"></i><i class="f-s"></i><i class="f-n"></i><i class="f-e"></i><i class="f-w"></i>';
+          frag.appendChild(b);
+          vizRecs.push({ el: b, top: b.firstChild, cls: 'bit off', txt: '' });
+        }
+        vizWorld.appendChild(frag);
+        vizFit();
+      }
+
+      // Scale the scene so it always fits the stage (mobile friendly)
+      function vizFit() {
+        if (!vizGeom) return;
+        const g = vizGeom;
+        const W0 = g.cols * (g.S + g.gap) - g.gap, H0 = g.rows * (g.S + g.rgap) - g.rgap;
+        const a = Math.abs(VIZ_RZ) * Math.PI / 180, t = VIZ_RX * Math.PI / 180;
+        const sw = W0 * Math.cos(a) + H0 * Math.sin(a);
+        const sd = (W0 * Math.sin(a) + H0 * Math.cos(a)) * Math.cos(t) + g.Hn * Math.sin(t);
+        const w = vizStage.clientWidth || 320, h = vizStage.clientHeight || 300;
+        vizK = Math.max(.3, Math.min(1.3, (w - 28) / sw, (h - 44) / sd));
+        vizDraw();
+      }
+
+      function vizDraw() {
+        const rz = VIZ_RZ + (vizReduce ? 0 : Math.sin(performance.now() / 4200) * 9) + vizCx * 40;
+        const rx = VIZ_RX - vizCy * 20;
+        vizWorld.style.transform = 'scale3d(' + vizK + ',' + vizK + ',' + vizK + ') rotateX(' + rx.toFixed(2) + 'deg) rotateZ(' + rz.toFixed(2) + 'deg)';
+      }
+
+      function vizLoop() {
+        vizRaf = 0;
+        vizCx += (vizTx - vizCx) * .08;
+        vizCy += (vizTy - vizCy) * .08;
+        vizDraw();
+        if (vizVisible && !document.hidden && !vizReduce) vizRaf = requestAnimationFrame(vizLoop);
+      }
+
+      function vizKick() {
+        if (!vizRaf) vizRaf = requestAnimationFrame(vizLoop);
+      }
+
+      function vizUpdate() {
+        const ver = current ? current.version : activeVersion;
+        const bits = ver === 6 ? 128 : 32;
+        if (bits !== vizBits) vizBuild(bits);
+        const cidr = Math.max(0, Math.min(bits, parseInt(cidrEl.value, 10) || 0));
+
+        let vals = null;
+        if (current) {
+          vals = [];
+          if (current.version === 4) {
+            current.octets.forEach(o => { for (let b = 7; b >= 0; b--) vals.push((o >> b) & 1); });
+          } else {
+            current.words.forEach(w => { for (let b = 15; b >= 0; b--) vals.push((w >> b) & 1); });
+          }
+        }
+
+        for (let i = 0; i < bits; i++) {
+          const rec = vizRecs[i];
+          const isNet = i < cidr;
+          const cls = 'bit ' + (vals ? (isNet ? 'net' : 'host') : ('off' + (isNet ? ' pre' : '')))
+            + (vals && i === cidr - 1 ? ' edge' : '');
+          if (rec.cls !== cls) { rec.el.className = cls; rec.cls = cls; }
+          const txt = vals ? String(vals[i]) : '';
+          if (rec.txt !== txt) { rec.top.textContent = txt; rec.txt = txt; }
+        }
+
+        const hostBits = bits - cidr;
+        vizNetEl.textContent = cidr;
+        vizHostEl.textContent = hostBits;
+        vizAddrEl.textContent = (bits === 32) ? Math.pow(2, hostBits).toLocaleString('en-US') : (hostBits === 0 ? '1' : '2^' + hostBits);
+        vizEmpty.classList.toggle('is-off', !!vals);
+        vizStage.setAttribute('aria-label', '3D bit map: ' + cidr + ' network bits and ' + hostBits + ' host bits');
+        vizKick();
+      }
+
+      // Pointer tilt (mouse / pen only, touch keeps page scroll)
+      vizStage.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        const r = vizStage.getBoundingClientRect();
+        vizTx = (e.clientX - r.left) / r.width - .5;
+        vizTy = (e.clientY - r.top) / r.height - .5;
+        vizKick();
+      });
+      vizStage.addEventListener('pointerleave', () => { vizTx = 0; vizTy = 0; vizKick(); });
+
+      // Pause the loop when off-screen or tab hidden
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver((es) => { vizVisible = es[0].isIntersecting; if (vizVisible) vizKick(); }).observe(vizStage);
+      }
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) vizKick(); });
+      if ('ResizeObserver' in window) new ResizeObserver(vizFit).observe(vizStage);
+      else window.addEventListener('resize', vizFit);
+
       // Event listeners
       ipEl.addEventListener('input', update);
       cidrEl.addEventListener('input', () => {
@@ -1884,6 +2651,333 @@
       // Initial build & calculation
       buildMaskDropdown(4, 24);
       update();
+    })();
+  </script>
+
+  <script>
+    /* ===== Full 3D scene: panels live on a ring around the camera ===== */
+    (function () {
+      'use strict';
+      if (!(window.CSS && CSS.supports && CSS.supports('transform-style', 'preserve-3d'))) return;
+
+      var doc = document, body = doc.body;
+      var $ = function (id) { return doc.getElementById(id); };
+      var R = 640, P = 1500, PITCH = 8;
+      var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+      var ST = [
+        { label: 'Calculate', ids: ['p-head', 'p-inputs'], w: 560, stack: true },
+        { label: 'Results', ids: ['p-results'], w: 520 },
+        { label: 'Bit map', ids: ['viz-panel'], w: 620 },
+        { label: 'Subnets', ids: ['all-wrap'], w: 880 },
+        { label: 'More', ids: ['p-promo', 'p-foot'], w: 520, stack: true }
+      ];
+      var N = ST.length, STEP = 360 / N;
+
+      var active = false, built = false, moved = [];
+      var stage, world, hud, hudTop, nav, enterBtn, navBtns = [];
+      var idx = 0, yaw = 0, yawT = 0, zc = R, zcT = R, px = 0, py = 0, pxT = 0, pyT = 0, raf = 0;
+      var drag = null, lastWheel = 0, ro = null, mo = null;
+
+      function mk(tag, cls) { var e = doc.createElement(tag); if (cls) e.className = cls; return e; }
+      function mod(a) { return ((a % N) + N) % N; }
+      function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } return null; }
+
+      function build() {
+        stage = mk('div'); stage.id = 'stage3d';
+        stage.setAttribute('role', 'region');
+        stage.setAttribute('aria-label', '3D SubnetIQ workspace');
+        world = mk('div'); world.id = 'world3d';
+        world.appendChild(mk('div', 'floor3d'));
+        world.appendChild(mk('div', 'ring3d ring-a'));
+        world.appendChild(mk('div', 'ring3d ring-b'));
+        ST.forEach(function (s, i) {
+          var pad = mk('div', 'pad3d');
+          pad.style.setProperty('--ang', i * STEP);
+          pad.style.setProperty('--pw', Math.round(s.w * 1.15) + 'px');
+          s.pad = pad; world.appendChild(pad);
+        });
+        for (var k = 0; k < 90; k++) {
+          var a = Math.random() * Math.PI * 2, el = (Math.random() - .5) * 2.2;
+          var r = 1700 + Math.random() * 1300;
+          var st = mk('i', 'star3d');
+          st.style.setProperty('--x', (Math.cos(a) * r).toFixed(0) + 'px');
+          st.style.setProperty('--z', (Math.sin(a) * r).toFixed(0) + 'px');
+          st.style.setProperty('--y', (el * 900 - 200).toFixed(0) + 'px');
+          st.style.setProperty('--sz', (1.5 + Math.random() * 2.6).toFixed(1) + 'px');
+          st.style.setProperty('--d', (-Math.random() * 3.4).toFixed(2) + 's');
+          world.appendChild(st);
+        }
+        stage.appendChild(world);
+
+        hud = mk('div'); hud.id = 'hud3d';
+        hudTop = mk('div', 'hud-top');
+        var hint = mk('div', 'hud-hint mono');
+        hint.textContent = 'Drag · Scroll · ← → keys · or tap a panel';
+        nav = mk('nav', 'hud-nav'); nav.setAttribute('aria-label', 'Scene navigation');
+        ST.forEach(function (s, i) {
+          var b = mk('button', 'hud-btn'); b.type = 'button';
+          b.textContent = (i + 1) + ' ' + s.label;
+          b.addEventListener('click', function () { go(i); });
+          navBtns.push(b); nav.appendChild(b);
+        });
+        nav.appendChild(mk('span', 'hud-sep'));
+        var flat = mk('button', 'hud-btn'); flat.type = 'button'; flat.textContent = 'Flat view';
+        flat.title = 'Switch back to the normal layout';
+        flat.addEventListener('click', function () { setMode(false); });
+        nav.appendChild(flat);
+        hud.appendChild(hudTop); hud.appendChild(hint); hud.appendChild(nav);
+
+        enterBtn = mk('button', 'hud-btn enter3d-btn'); enterBtn.type = 'button';
+        enterBtn.textContent = '▶ Enter 3D';
+        enterBtn.addEventListener('click', function () { setMode(true); });
+
+        bind();
+        body.appendChild(stage); body.appendChild(hud); body.appendChild(enterBtn);
+        stage.hidden = true; hud.hidden = true;
+        built = true;
+      }
+
+      function adopt(el, host) {
+        var ph = doc.createComment('p3d');
+        el.parentNode.insertBefore(ph, el);
+        moved.push({ el: el, ph: ph });
+        host.appendChild(el);
+      }
+
+      function fitZ(i) {
+        var n = ST[i].node; if (!n) return R;
+        var w = n.offsetWidth || ST[i].w, h = n.offsetHeight || 420;
+        var vw = stage.clientWidth || innerWidth, vh = stage.clientHeight || innerHeight;
+        var s = Math.min(1.02, (vw * .9) / w, (vh - 215) / h);
+        s = Math.max(.3, s);
+        return R + P - P / s;
+      }
+
+      function apply() {
+        var pitch = PITCH + py * -2.5;
+        var lift = -R * Math.sin(PITCH * Math.PI / 180);
+        world.style.transform = 'translateY(' + lift.toFixed(1) + 'px) translateZ(' + zc.toFixed(1) + 'px) rotateX(' + pitch.toFixed(2) + 'deg) rotateY(' + (yaw + px * 3).toFixed(2) + 'deg)';
+      }
+
+      var lastT = 0;
+      function frame(now) {
+        raf = 0;
+        var dt = lastT ? Math.min(.1, (now - lastT) / 1000) : .016;
+        lastT = now;
+        var k = reduce ? 1 : 1 - Math.exp(-dt * 7);
+        var kp = reduce ? 1 : 1 - Math.exp(-dt * 4);
+        yaw += (yawT - yaw) * k; zc += (zcT - zc) * k;
+        px += (pxT - px) * kp; py += (pyT - py) * kp;
+        apply();
+        if (active && (Math.abs(yawT - yaw) > .02 || Math.abs(zcT - zc) > .3 || Math.abs(pxT - px) > .002 || Math.abs(pyT - py) > .002)) {
+          raf = requestAnimationFrame(frame);
+        }
+      }
+      function kick() { if (active && !raf) { lastT = 0; raf = requestAnimationFrame(frame); } }
+
+      function mark() {
+        ST.forEach(function (s, i) {
+          var f = i === idx;
+          s.node.classList.toggle('is-focus', f);
+          var dist = Math.min(mod(i - idx), mod(idx - i));
+          s.node.classList.toggle('is-far', dist >= 2);
+          s.pad.classList.toggle('is-focus', f);
+          if (navBtns[i]) {
+            if (f) {
+              navBtns[i].setAttribute('aria-current', 'true');
+              var b = navBtns[i];
+              nav.scrollTo({ left: b.offsetLeft - (nav.clientWidth - b.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' });
+            } else navBtns[i].removeAttribute('aria-current');
+          }
+        });
+      }
+
+      function go(i) {
+        if (!active) return;
+        i = mod(i);
+        if (ST[i].node.classList.contains('hidden')) return;
+        idx = i;
+        var base = i * STEP, k = Math.round((yawT - base) / 360);
+        yawT = base + k * 360;
+        zcT = fitZ(i);
+        mark(); kick();
+      }
+
+      function syncSubnets() {
+        var n = ST[3].node; if (!n) return;
+        var off = n.classList.contains('hidden');
+        navBtns[3].disabled = off;
+        if (off && idx === 3) go(0);
+      }
+
+      function enter() {
+        if (active) return;
+        if (!built) build();
+        body.classList.add('scene3d');
+        moved = [];
+        ST.forEach(function (s, i) {
+          var node;
+          if (s.stack) { node = mk('div', 'p3d p3d-stack'); s.ids.forEach(function (id) { adopt($(id), node); }); }
+          else { node = $(s.ids[0]); adopt(node, world); node.classList.add('p3d'); }
+          node.style.setProperty('--ang', i * STEP);
+          node.style.setProperty('--w', s.w + 'px');
+          node.style.setProperty('--top', '-50%');
+          node.style.setProperty('--k', i);
+          if (s.stack) { node.__stack = true; world.appendChild(node); }
+          s.node = node;
+        });
+        adopt($('titlebar'), hudTop);
+        stage.hidden = false; hud.hidden = false; enterBtn.hidden = true;
+        active = true;
+
+        if (!ro && 'ResizeObserver' in window) {
+          ro = new ResizeObserver(function () { if (active && ST[idx].node) { zcT = fitZ(idx); kick(); } });
+        }
+        if (ro) { ST.forEach(function (s) { ro.observe(s.node); }); ro.observe(stage); }
+        if (!mo) mo = new MutationObserver(syncSubnets);
+        mo.observe($('all-wrap'), { attributes: true, attributeFilter: ['class'] });
+
+        idx = 0; yaw = yawT = 0; zc = zcT = fitZ(0);
+        mark(); syncSubnets(); apply();
+        // start slightly pulled back, then glide in
+        if (!reduce) { zc = zcT - 500; yaw = -28; kick(); }
+      }
+
+      function exit() {
+        if (!active) return;
+        active = false;
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+        if (ro) ro.disconnect();
+        if (mo) mo.disconnect();
+        for (var i = moved.length - 1; i >= 0; i--) {
+          var m = moved[i];
+          m.ph.parentNode.insertBefore(m.el, m.ph);
+          m.ph.parentNode.removeChild(m.ph);
+        }
+        moved = [];
+        ST.forEach(function (s) {
+          var n = s.node; if (!n) return;
+          if (n.__stack) { if (n.parentNode) n.parentNode.removeChild(n); n.__stack = false; }
+          else {
+            n.classList.remove('p3d', 'is-focus');
+            ['--ang', '--w', '--top', '--k'].forEach(function (p) { n.style.removeProperty(p); });
+          }
+          s.node = null;
+        });
+        body.classList.remove('scene3d');
+        stage.hidden = true; hud.hidden = true; enterBtn.hidden = false;
+        window.dispatchEvent(new Event('resize'));
+      }
+
+      function setMode(on) {
+        try { if (on) enter(); else exit(); }
+        catch (e) { try { exit(); } catch (e2) { } body.classList.remove('scene3d'); if (stage) { stage.hidden = true; hud.hidden = true; } if (enterBtn) enterBtn.hidden = false; }
+        store('subnetiq3d', active ? '1' : '0');
+      }
+
+      function bind() {
+        stage.addEventListener('pointerdown', function (e) {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          var t = e.target, touch = e.pointerType !== 'mouse';
+          if (!touch && t.closest('.p3d')) return;
+          if (touch && t.closest('input,select,textarea,button,a,#all-table')) return;
+          drag = { x: e.clientX, y: e.clientY, yaw: yawT, id: e.pointerId, on: !touch, touch: touch };
+          if (drag.on) { try { stage.setPointerCapture(e.pointerId); } catch (x) { } stage.classList.add('is-dragging'); }
+        });
+        stage.addEventListener('pointermove', function (e) {
+          if (drag && e.pointerId === drag.id) {
+            var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+            if (!drag.on) {
+              if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { drag.on = true; try { stage.setPointerCapture(e.pointerId); } catch (x) { } stage.classList.add('is-dragging'); }
+              else return;
+            }
+            yawT = drag.yaw - dx * .25; kick(); return;
+          }
+          if (e.pointerType === 'mouse') {
+            var r = stage.getBoundingClientRect();
+            pxT = ((e.clientX - r.left) / r.width - .5) * 2;
+            pyT = ((e.clientY - r.top) / r.height - .5) * 2;
+            kick();
+          }
+        });
+        function endDrag(e) {
+          if (!drag || e.pointerId !== drag.id) return;
+          var d = yawT - drag.yaw, was = drag.on, startI = Math.round(drag.yaw / STEP);
+          drag = null; stage.classList.remove('is-dragging');
+          if (!was) return;
+          var n = Math.abs(d) > 14 ? Math.sign(d) * Math.max(1, Math.round(Math.abs(d) / STEP)) : 0;
+          var target = mod(startI + n);
+          if (ST[target].node.classList.contains('hidden')) target = idx;
+          yawT = drag ? yawT : yawT; go(target);
+        }
+        stage.addEventListener('pointerup', endDrag);
+        stage.addEventListener('pointercancel', endDrag);
+        stage.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && !drag) { pxT = 0; pyT = 0; kick(); } });
+
+        stage.addEventListener('wheel', function (e) {
+          if (e.ctrlKey) return;
+          var d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+          if (e.deltaMode === 1) d *= 16; else if (e.deltaMode === 2) d *= 600;
+          // Scroll the subnet table ourselves (native wheel scrolling can be unreliable inside a 3D context)
+          var sc = e.target.closest('#all-table');
+          if (sc && sc.scrollHeight > sc.clientHeight + 1) {
+            var maxS = sc.scrollHeight - sc.clientHeight;
+            if ((d < 0 && sc.scrollTop > 0) || (d > 0 && sc.scrollTop < maxS - 1)) {
+              e.preventDefault();
+              sc.scrollTop = Math.max(0, Math.min(maxS, sc.scrollTop + d));
+              return;
+            }
+          }
+          e.preventDefault();
+          var now = performance.now();
+          if (now - lastWheel < 650) return;
+          if (Math.abs(d) < 8) return;
+          lastWheel = now;
+          var dir = d > 0 ? 1 : -1, t = idx + dir;
+          if (ST[mod(t)].node.classList.contains('hidden')) t += dir;
+          go(t);
+        }, { passive: false });
+
+        stage.addEventListener('click', function (e) {
+          var p = e.target.closest('.p3d'); if (!p) return;
+          var i = -1; ST.forEach(function (s, k) { if (s.node === p) i = k; });
+          if (i >= 0 && i !== idx) { e.preventDefault(); e.stopPropagation(); go(i); }
+        }, true);
+
+        stage.addEventListener('focusin', function (e) {
+          stage.scrollLeft = 0; stage.scrollTop = 0;
+          var p = e.target.closest('.p3d'); if (!p) return;
+          ST.forEach(function (s, k) { if (s.node === p && k !== idx) go(k); });
+        });
+
+        doc.addEventListener('keydown', function (e) {
+          if (!active || e.altKey || e.ctrlKey || e.metaKey) return;
+          var m = $('modal'); if (m && !m.classList.contains('hidden')) return;
+          var t = e.target, tag = t && t.tagName;
+          if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+          var k = e.key, i = null;
+          if (k === 'ArrowRight' || k === 'PageDown') i = idx + 1;
+          else if (k === 'ArrowLeft' || k === 'PageUp') i = idx - 1;
+          else if (k === 'Home') i = 0;
+          else if (k === 'End') i = N - 1;
+          else if (k >= '1' && k <= String(N)) i = parseInt(k, 10) - 1;
+          if (i === null) return;
+          e.preventDefault(); go(i);
+        });
+
+        var rt = 0;
+        window.addEventListener('resize', function () {
+          clearTimeout(rt);
+          rt = setTimeout(function () { if (active) { zcT = fitZ(idx); kick(); } }, 120);
+        });
+      }
+
+      build();
+      var pref = store('subnetiq3d');
+      if (pref === '1' || (pref === null && innerWidth >= 900 && !reduce)) setMode(true);
+      else enterBtn.hidden = false;
+      window.__siq3d = { go: go, setMode: setMode, state: function () { return { active: active, idx: idx }; } };
     })();
   </script>
 </body>
