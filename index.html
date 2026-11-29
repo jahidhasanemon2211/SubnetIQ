@@ -5,6 +5,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>SubnetIQ | Unified IPv4 &amp; IPv6 Subnet Calculator</title>
+  <meta name="description" content="SubnetIQ is a fast IPv4 &amp; IPv6 subnet calculator with automatic protocol detection, CIDR/prefix maths, a 3D address bit map, ISP/ASN lookup and MikroTik RouterOS IP pool export.">
+  <meta name="theme-color" content="#0B0F19">
+  <meta name="author" content="Md Jahid Hasan Emon">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SubnetIQ">
+  <meta property="og:title" content="SubnetIQ | Unified IPv4 &amp; IPv6 Subnet Calculator">
+  <meta property="og:description" content="IPv4 &amp; IPv6 subnet calculator with a 3D bit map, ISP/ASN lookup and MikroTik RouterOS CLI export.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="SubnetIQ | Unified IPv4 &amp; IPv6 Subnet Calculator">
+  <meta name="twitter:description" content="IPv4 &amp; IPv6 subnet calculator with a 3D bit map, ISP/ASN lookup and MikroTik RouterOS CLI export.">
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link
@@ -121,6 +131,9 @@
       color: var(--muted);
       pointer-events: none;
       white-space: nowrap;
+      max-width: calc(100% - 230px);
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* Theme Toggle Button */
@@ -1166,6 +1179,88 @@
       touch-action: pan-y;
     }
 
+    /* Keyboard shortcuts */
+    kbd {
+      display: inline-block;
+      min-width: 1.5em;
+      padding: 1px 6px;
+      text-align: center;
+      font: 600 .72rem 'IBM Plex Mono', ui-monospace, monospace;
+      color: var(--text);
+      background: var(--input);
+      border: 1px solid var(--line-2);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+    }
+
+    .kbd-link {
+      font-size: .75rem;
+      color: var(--muted);
+      background: none;
+      border: 0;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .kbd-link:hover {
+      color: var(--text);
+    }
+
+    .kbd-link:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    #help3d {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(5, 8, 15, .66);
+    }
+
+    #help3d[hidden] {
+      display: none;
+    }
+
+    #help3d .help-card {
+      width: min(460px, 100%);
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+      background: var(--surface);
+      border: 1px solid var(--line-2);
+      border-radius: 14px;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, .6);
+      padding: 20px 22px;
+    }
+
+    #help3d h2 {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    #help3d .help-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--line);
+      font-size: .85rem;
+    }
+
+    #help3d .help-row:last-of-type {
+      border-bottom: 0;
+    }
+
+    #help3d .help-row span:first-child {
+      color: var(--muted);
+    }
+
     /* Promo card */
     .promo-card {
       text-decoration: none;
@@ -1340,6 +1435,11 @@
 </head>
 
 <body class="min-h-screen">
+  <noscript>
+    <div style="padding:1rem;text-align:center;font-family:system-ui,sans-serif;background:#7f1d1d;color:#fff">
+      SubnetIQ needs JavaScript to calculate subnets. Please enable JavaScript and reload the page.
+    </div>
+  </noscript>
   <!-- Container with responsive widths: max-w-full on mobile, 7xl on laptop, 1600px on ultra-wide desktop -->
   <main class="mx-auto w-full max-w-7xl 2xl:max-w-[1600px] px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
 
@@ -1437,7 +1537,8 @@
           <section id="p-results" class="panel p-5 sm:p-6" aria-label="Calculated Subnet Results">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
               <h2 class="text-base font-semibold">Subnet Details</h2>
-              <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="copy-link" type="button" class="btn btn-ghost text-xs sm:text-sm" title="Copy a shareable link to this calculation" disabled>Copy link</button>
                 <button id="copy" type="button" class="btn btn-primary text-xs sm:text-sm">Copy results</button>
               </div>
             </div>
@@ -1564,6 +1665,9 @@
           </a>
         </div>
         Handcrafted with ❤️ by <a href="https://jahidhasanemon.pro.bd/" target="_blank" rel="noopener noreferrer" class="author-link">Md Jahid Hasan Emon</a> &copy; 2026
+        <div class="mt-3">
+          <button type="button" class="kbd-link mono" data-open-help>Keyboard shortcuts <kbd>?</kbd></button>
+        </div>
       </footer>
 
     </div><!-- end terminal window body -->
@@ -2041,6 +2145,32 @@
         updateCore();
         vizUpdate();
         insightUpdate();
+        syncUrl();
+      }
+
+      // Shareable link: keep ?ip=...&p=... in the address bar in sync with the calculation
+      const linkBtn = $('copy-link');
+      function syncUrl() {
+        if (linkBtn) linkBtn.disabled = !current;
+        try {
+          let q = '';
+          if (current) {
+            const ip = current.version === 4 ? current.octets.join('.') : current.rawIp;
+            q = '?ip=' + encodeURIComponent(ip).replace(/%3A/g, ':') + '&p=' + current.cidr;
+          }
+          if (q !== location.search) history.replaceState(null, '', location.pathname + q + location.hash);
+        } catch (e) { /* e.g. sandboxed frames: link sharing just stays off */ }
+      }
+      async function copyLink() {
+        const text = location.href;
+        let ok = false;
+        try {
+          if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true; }
+        } catch (e) { }
+        if (!ok) ok = legacyCopy(text);
+        linkBtn.textContent = ok ? 'Link copied' : 'Copy failed';
+        linkBtn.classList.toggle('done', ok);
+        setTimeout(() => { linkBtn.textContent = 'Copy link'; linkBtn.classList.remove('done'); }, 1800);
       }
 
       function updateCore() {
@@ -2907,10 +3037,25 @@
         update();
       });
       copyBtn.addEventListener('click', copyResults);
+      if (linkBtn) linkBtn.addEventListener('click', copyLink);
 
-      // Initial build & calculation
+      // Initial build & calculation (optionally restored from a shared link)
       buildMaskDropdown(4, 24);
+      let fromLink = false;
+      try {
+        const qs = new URLSearchParams(location.search);
+        const qip = (qs.get('ip') || '').trim().slice(0, 64);
+        if (qip) {
+          const qp = parseInt(qs.get('p'), 10);
+          ipEl.value = qip + (qp >= 1 && qp <= 128 ? '/' + qp : '');
+          fromLink = true;
+        }
+      } catch (e) { }
       update();
+      if (fromLink && ipEl.value.indexOf('/') !== -1) {
+        ipEl.value = ipEl.value.split('/')[0];
+        update();
+      }
     })();
   </script>
 
@@ -2973,7 +3118,7 @@
         hud = mk('div'); hud.id = 'hud3d';
         hudTop = mk('div', 'hud-top');
         var hint = mk('div', 'hud-hint mono');
-        hint.textContent = 'Drag · Scroll · ← → keys · or tap a panel';
+        hint.textContent = 'Drag · Scroll · ← → keys · / search · ? help';
         nav = mk('nav', 'hud-nav'); nav.setAttribute('aria-label', 'Scene navigation');
         ST.forEach(function (s, i) {
           var b = mk('button', 'hud-btn'); b.type = 'button';
@@ -2986,6 +3131,10 @@
         flat.title = 'Switch back to the normal layout';
         flat.addEventListener('click', function () { setMode(false); });
         nav.appendChild(flat);
+        var qb = mk('button', 'hud-btn'); qb.type = 'button'; qb.textContent = '?';
+        qb.title = 'Keyboard shortcuts'; qb.setAttribute('aria-label', 'Keyboard shortcuts');
+        qb.addEventListener('click', function () { helpToggle(true); });
+        nav.appendChild(qb);
         hud.appendChild(hudTop); hud.appendChild(hint); hud.appendChild(nav);
 
         enterBtn = mk('button', 'hud-btn enter3d-btn'); enterBtn.type = 'button';
@@ -3232,6 +3381,51 @@
           rt = setTimeout(function () { if (active) { zcT = fitZ(idx); kick(); } }, 120);
         });
       }
+
+      // ----- keyboard shortcuts + help dialog (work in both flat and 3D views) -----
+      var help = null, helpPrev = null;
+      function helpBuild() {
+        help = mk('div'); help.id = 'help3d'; help.hidden = true;
+        help.setAttribute('role', 'dialog'); help.setAttribute('aria-modal', 'true'); help.setAttribute('aria-labelledby', 'help-title');
+        var rows = [
+          ['Focus the IP field', '/'],
+          ['Switch 3D \u2194 flat view', 'F'],
+          ['Next / previous panel (3D)', '\u2192  \u2190'],
+          ['Jump to a panel (3D)', '1 \u2013 5'],
+          ['Show / hide this help', '?'],
+          ['Close dialogs', 'Esc']
+        ];
+        help.innerHTML = '<div class="help-card"><div class="flex items-center justify-between mb-2"><h2 id="help-title">Keyboard shortcuts</h2>'
+          + '<button type="button" class="btn btn-ghost text-xs" data-close>Close</button></div>'
+          + rows.map(function (r) { return '<div class="help-row"><span>' + r[0] + '</span><span class="mono">' + r[1].split('  ').map(function (k) { return '<kbd>' + k + '</kbd>'; }).join(' ') + '</span></div>'; }).join('')
+          + '<p class="mono" style="margin-top:12px;font-size:.7rem;color:var(--muted)">Tip: you can also type <kbd>192.168.1.50/24</kbd> straight into the IP field.</p></div>';
+        help.addEventListener('click', function (e) { if (e.target === help || e.target.closest('[data-close]')) helpToggle(false); });
+        body.appendChild(help);
+      }
+      function helpToggle(on) {
+        if (!help) helpBuild();
+        if (on === undefined) on = help.hidden;
+        if (on) { helpPrev = doc.activeElement; help.hidden = false; var c = help.querySelector('[data-close]'); if (c) c.focus(); }
+        else { help.hidden = true; if (helpPrev && helpPrev.focus) { try { helpPrev.focus(); } catch (x) { } } }
+      }
+      doc.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-open-help]')) helpToggle(true); });
+      doc.addEventListener('keydown', function (e) {
+        if (e.altKey || e.ctrlKey || e.metaKey) return;
+        if (help && !help.hidden) {
+          if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); helpToggle(false); }
+          else if (e.key === 'Tab') { e.preventDefault(); var cb = help.querySelector('[data-close]'); if (cb) cb.focus(); }
+          return;
+        }
+        var m = $('modal'); if (m && !m.classList.contains('hidden')) return;
+        var t = e.target, tag = t && t.tagName;
+        if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
+        if (e.key === '/') {
+          e.preventDefault();
+          if (active) go(0);
+          var ip = $('ip'); if (ip) { ip.focus(); ip.select(); }
+        } else if (e.key === '?') { e.preventDefault(); helpToggle(true); }
+        else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); setMode(!active); }
+      });
 
       build();
       var pref = store('subnetiq3d');
