@@ -679,6 +679,119 @@
       }
     }
 
+    /* IP insight card */
+    .insight {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .ins-body {
+      margin-top: 6px;
+    }
+
+    .ins-empty {
+      padding: 14px 0 4px;
+      font-size: .78rem;
+      color: var(--muted);
+    }
+
+    .ins-row {
+      display: grid;
+      grid-template-columns: 104px minmax(0, 1fr);
+      gap: 4px 12px;
+      align-items: baseline;
+      padding: 7px 0;
+      border-bottom: 1px dashed var(--line);
+      font-size: .78rem;
+    }
+
+    .ins-row:last-child {
+      border-bottom: 0;
+    }
+
+    .ins-k {
+      color: var(--muted);
+      font-size: .68rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+
+    .ins-v {
+      min-width: 0;
+      word-break: break-all;
+      line-height: 1.5;
+    }
+
+    .ins-v.copy {
+      cursor: copy;
+      border-radius: 4px;
+      transition: background .15s ease;
+    }
+
+    .ins-v.copy:hover {
+      background: var(--input);
+    }
+
+    .ins-v.copied {
+      background: rgba(16, 185, 129, .18);
+    }
+
+    .ins-dim {
+      color: var(--muted);
+    }
+
+    .ins-net {
+      color: #EF4444;
+    }
+
+    .ins-host {
+      color: #10B981;
+    }
+
+    .ins-sep {
+      color: var(--muted);
+      padding: 0 1px;
+    }
+
+    .ins-bar {
+      position: relative;
+      height: 8px;
+      margin-top: 6px;
+      border-radius: 999px;
+      background: var(--input);
+      border: 1px solid var(--line);
+    }
+
+    .ins-bar>i {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(239, 68, 68, .35), #EF4444);
+      transition: width .45s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .ins-bar>b {
+      position: absolute;
+      top: 50%;
+      width: 12px;
+      height: 12px;
+      margin: -6px 0 0 -6px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid #EF4444;
+      box-shadow: 0 0 10px rgba(239, 68, 68, .7);
+      transition: left .45s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .ins-hint {
+      margin-top: 8px;
+      font-size: .66rem;
+      color: var(--muted);
+    }
+
     @media (prefers-reduced-motion: reduce) {
 
       .bit,
@@ -1375,6 +1488,15 @@
             <div><dt>Host bits</dt><dd id="viz-host">–</dd></div>
             <div><dt>Addresses</dt><dd id="viz-addr">–</dd></div>
           </dl>
+
+          <!-- IP insight: facts about the searched address -->
+          <div class="insight" aria-labelledby="ins-title">
+            <div class="flex items-baseline justify-between gap-3">
+              <h3 id="ins-title" class="text-sm font-semibold">IP insight</h3>
+              <span id="ins-tag" class="mono text-xs" style="color:var(--muted)"></span>
+            </div>
+            <div id="ins-body" class="ins-body mono" aria-live="polite"></div>
+          </div>
         </section>
 
       </div><!-- end grid -->
@@ -1918,6 +2040,7 @@
       function update() {
         updateCore();
         vizUpdate();
+        insightUpdate();
       }
 
       function updateCore() {
@@ -2617,6 +2740,143 @@
         vizStage.setAttribute('aria-label', '3D bit map: ' + cidr + ' network bits and ' + hostBits + ' host bits');
         vizKick();
       }
+
+      // ===== IP insight card =====
+      const insBody = $('ins-body'), insTag = $('ins-tag');
+      const wordsToNum = (w) => w.reduce((a, x) => (a << 16n) | BigInt(x), 0n);
+      const hex2 = (n) => n.toString(16).padStart(2, '0');
+      const sp = (cls, t) => '<span class="' + cls + '">' + esc(t) + '</span>';
+      function insRow(k, v, copy) {
+        return '<div class="ins-row"><div class="ins-k">' + k + '</div><div class="ins-v' + (copy ? ' copy' : '')
+          + '"' + (copy ? ' title="Click to copy" data-copy="' + esc(copy) + '"' : '') + '>' + v + '</div></div>';
+      }
+      function insBar(pct, label) {
+        const p = Math.max(0, Math.min(100, pct));
+        return '<div>' + label + '<div class="ins-bar" role="img" aria-label="Position in subnet: ' + p.toFixed(1) + '%">'
+          + '<i style="width:' + p + '%"></i><b style="left:' + p + '%"></b></div></div>';
+      }
+      function insBits(bitStr, cidr) {
+        // bitStr: '0'/'1' chars; colour network vs host, dot between octets
+        let out = '';
+        for (let i = 0; i < bitStr.length; i++) {
+          if (i && i % 8 === 0) out += sp('ins-sep', '.');
+          out += sp(i < cidr ? 'ins-net' : 'ins-host', bitStr[i]);
+        }
+        return out;
+      }
+
+      function insightRows4(c) {
+        const o = c.octets, cidr = c.cidr;
+        const ip = toInt4(o), mask = maskFor4(cidr), net = (ip & mask) >>> 0, bc = (net | (~mask >>> 0)) >>> 0;
+        const size = bc - net + 1, off = ip - net;
+        const bits = o.map(x => x.toString(2).padStart(8, '0')).join('');
+        const rows = [];
+        rows.push(insRow('Binary', insBits(bits, cidr), o.map(x => x.toString(2).padStart(8, '0')).join('.')));
+        rows.push(insRow('Decimal', String(ip), String(ip)));
+        rows.push(insRow('Hex', '0x' + ip.toString(16).toUpperCase().padStart(8, '0'), '0x' + ip.toString(16).toUpperCase().padStart(8, '0')));
+
+        // position inside its subnet
+        let posTxt;
+        if (size === 1) posTxt = 'Single address (/32)';
+        else if (off === 0) posTxt = 'Network address of the subnet';
+        else if (ip === bc && cidr < 31) posTxt = 'Broadcast address of the subnet';
+        else if (cidr >= 31) posTxt = 'Address ' + fmt(off + 1) + ' of ' + fmt(size);
+        else posTxt = 'Host ' + fmt(off) + ' of ' + fmt(size - 2) + ' usable';
+        rows.push(insRow('In subnet', insBar(size > 1 ? (off / (size - 1)) * 100 : 100, '<span>' + esc(posTxt) + '</span>')));
+
+        const prev = ip > 0 ? toDotted4(ip - 1) : null, next = ip < 0xFFFFFFFF ? toDotted4(ip + 1) : null;
+        const pin = ip > 0 && ip - 1 >= net, nin = ip < 0xFFFFFFFF && ip + 1 <= bc;
+        rows.push(insRow('Neighbours',
+          (prev ? sp(pin ? '' : 'ins-dim', prev) : sp('ins-dim', '–')) + sp('ins-sep', ' ◂ ▸ ') + (next ? sp(nin ? '' : 'ins-dim', next) : sp('ins-dim', '–')),
+          next || prev || ''));
+        const pn = net >= size ? toDotted4(net - size) + '/' + cidr : null;
+        const nn = bc < 0xFFFFFFFF ? toDotted4(bc + 1) + '/' + cidr : null;
+        rows.push(insRow('Adjacent nets', (pn ? esc(pn) : sp('ins-dim', '–')) + sp('ins-sep', ' ◂ ▸ ') + (nn ? esc(nn) : sp('ins-dim', '–')), nn || pn || ''));
+        const rev = o.slice().reverse().join('.') + '.in-addr.arpa';
+        rows.push(insRow('Reverse DNS', esc(rev), rev));
+        const mapped = '::ffff:' + o.join('.');
+        rows.push(insRow('As IPv6', esc(mapped) + sp('ins-dim', '  (' + '::ffff:' + hex2(o[0]) + hex2(o[1]) + ':' + hex2(o[2]) + hex2(o[3]) + ')'), mapped));
+        return rows;
+      }
+
+      function insightRows6(c) {
+        const w = c.words, cidr = c.cidr, num = wordsToNum(w);
+        const hostBits = 128 - cidr;
+        const size = 1n << BigInt(hostBits);
+        const netNum = cidr === 0 ? 0n : (num >> BigInt(hostBits)) << BigInt(hostBits);
+        const off = num - netNum, last = netNum + size - 1n;
+        const hx = (x) => x.toString(16).padStart(4, '0');
+        const rows = [];
+
+        rows.push(insRow('Network ID', w.slice(0, 4).map((x, i) => sp(i * 16 < cidr ? 'ins-net' : 'ins-host', hx(x))).join(sp('ins-sep', ':')), w.slice(0, 4).map(hx).join(':')));
+        rows.push(insRow('Interface ID', w.slice(4).map((x, i) => sp((64 + i * 16) < cidr ? 'ins-net' : 'ins-host', hx(x))).join(sp('ins-sep', ':')), w.slice(4).map(hx).join(':')));
+        rows.push(insRow('Integer', num.toString(), num.toString()));
+        rows.push(insRow('Hex', '0x' + num.toString(16).padStart(32, '0'), '0x' + num.toString(16).padStart(32, '0')));
+
+        const permille = Number((off * 10000n) / size) / 100;
+        const posTxt = hostBits === 0 ? 'Single address (/128)'
+          : off === 0n ? 'First address of the subnet'
+            : off === size - 1n ? 'Last address of the subnet'
+              : 'Offset +' + (hostBits <= 52 ? fmt(Number(off)) : '0x' + off.toString(16)) + ' into the subnet';
+        rows.push(insRow('In subnet', insBar(permille, '<span>' + esc(posTxt) + '</span>')));
+
+        const MAX = (1n << 128n) - 1n;
+        const prevA = num > 0n ? wordsToCompressed(bigIntToWords(num - 1n)) : null;
+        const nextA = num < MAX ? wordsToCompressed(bigIntToWords(num + 1n)) : null;
+        const pin = num > 0n && num - 1n >= netNum, nin = num < MAX && num + 1n <= last;
+        rows.push(insRow('Neighbours',
+          (prevA ? sp(pin ? '' : 'ins-dim', prevA) : sp('ins-dim', '–')) + sp('ins-sep', ' ◂ ▸ ') + (nextA ? sp(nin ? '' : 'ins-dim', nextA) : sp('ins-dim', '–')),
+          nextA || prevA || ''));
+        const pn = netNum >= size ? wordsToCompressed(bigIntToWords(netNum - size)) + '/' + cidr : null;
+        const nn = last < MAX ? wordsToCompressed(bigIntToWords(last + 1n)) + '/' + cidr : null;
+        rows.push(insRow('Adjacent nets', (pn ? esc(pn) : sp('ins-dim', '–')) + sp('ins-sep', ' ◂ ▸ ') + (nn ? esc(nn) : sp('ins-dim', '–')), nn || pn || ''));
+
+        // Solicited-node multicast group (last 24 bits of the address)
+        const sol = wordsToCompressed([0xff02, 0, 0, 0, 0, 1, 0xff00 | (w[6] & 0xff), w[7]]);
+        rows.push(insRow('Solicited-node', esc(sol), sol));
+
+        // EUI-64 -> MAC
+        if ((w[5] & 0xff) === 0xff && (w[6] >> 8) === 0xfe) {
+          const mac = [(w[4] >> 8) ^ 0x02, w[4] & 0xff, w[5] >> 8, w[6] & 0xff, w[7] >> 8, w[7] & 0xff].map(hex2).join(':');
+          rows.push(insRow('EUI-64 MAC', esc(mac) + sp('ins-dim', '  (derived from interface ID)'), mac));
+        }
+        // Embedded IPv4 (IPv4-mapped ::ffff:0:0/96 or 6to4 2002::/16)
+        if (w[0] === 0 && w[1] === 0 && w[2] === 0 && w[3] === 0 && w[4] === 0 && w[5] === 0xffff) {
+          const v4 = [w[6] >> 8, w[6] & 255, w[7] >> 8, w[7] & 255].join('.');
+          rows.push(insRow('Embedded IPv4', esc(v4) + sp('ins-dim', '  (IPv4-mapped)'), v4));
+        } else if (w[0] === 0x2002) {
+          const v4 = [w[1] >> 8, w[1] & 255, w[2] >> 8, w[2] & 255].join('.');
+          rows.push(insRow('Embedded IPv4', esc(v4) + sp('ins-dim', '  (6to4 gateway)'), v4));
+        }
+        return rows;
+      }
+
+      function insightUpdate() {
+        if (!insBody) return;
+        if (!current) {
+          insTag.textContent = '';
+          insBody.innerHTML = '<p class="ins-empty">Search an IP address to see its binary, hex, position in the subnet, neighbours and more.</p>';
+          return;
+        }
+        try {
+          const rows = current.version === 4 ? insightRows4(current) : insightRows6(current);
+          insTag.textContent = (current.version === 4 ? current.octets.join('.') : current.rawIp) + ' /' + current.cidr;
+          insBody.innerHTML = rows.join('') + '<p class="ins-hint">Click a value to copy it.</p>';
+        } catch (e) {
+          insBody.innerHTML = '<p class="ins-empty">Insight unavailable for this address.</p>';
+        }
+      }
+
+      insBody && insBody.addEventListener('click', (e) => {
+        const t = e.target.closest('.ins-v.copy');
+        if (!t) return;
+        const val = t.getAttribute('data-copy');
+        const done = () => { t.classList.add('copied'); setTimeout(() => t.classList.remove('copied'), 700); };
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(val).then(done, () => { });
+          else done();
+        } catch (x) { }
+      });
 
       // Pointer tilt (mouse / pen only, touch keeps page scroll)
       vizStage.addEventListener('pointermove', (e) => {
