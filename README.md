@@ -2,7 +2,7 @@
 
 # 🌐 SubnetIQ
 
-### Unified IPv4 & IPv6 subnet calculator with a game-style 3D interface
+### Unified IPv4 & IPv6 subnet calculator with an animated 3D bit map
 
 Automatic protocol detection · prefix calculation · ISP/ASN lookup · MikroTik RouterOS CLI export
 
@@ -13,11 +13,11 @@ Automatic protocol detection · prefix calculation · ISP/ASN lookup · MikroTik
 ![IPv6](https://img.shields.io/badge/IPv6-supported-green)
 ![Backend](https://img.shields.io/badge/backend-none-lightgrey)
 
-[Features](#-features) · [Screenshots](#-screenshots) · [Quick start](#-quick-start) · [3D controls](#-3d-scene-controls) · [MikroTik export](#-mikrotik-export) · [Privacy](#-privacy)
+[Features](#-features) · [Screenshots](#-screenshots) · [Quick start](#-quick-start) · [Shortcuts](#%EF%B8%8F-keyboard-shortcuts) · [MikroTik export](#-mikrotik-export) · [Privacy](#-privacy)
 
 <br>
 
-<img src="docs/screenshots/hero-3d-scene.png" alt="SubnetIQ 3D scene showing the calculator with ISP lookup" width="900">
+<img src="docs/screenshots/hero-dark.png" alt="SubnetIQ calculator with ISP lookup and 3D address bit map" width="900">
 
 </div>
 
@@ -38,10 +38,9 @@ It also shows **your own public IP and ISP** right under the tagline, and starts
 - **IPv6 results:** canonical and expanded form, prefix length, network prefix, usable host range, total addresses, IP type/scope, reverse DNS (PTR)
 - **Subnet table:** lists all possible `/X` subnets inside the network (IPv6 is capped at 64 rows) with per-row **CLI** and **Pool** copy buttons
 
-### 🎮 3D visuals
-- **Full game-like 3D scene**: five stations (*Calculate, Results, Bit map, Subnets, More*) arranged on a ring around the camera, with a floor grid, glow pads and stars
-- **Address bit map**: every bit of the address as a 3D cube. Network bits are red and raised, host bits are green and low (32 bits for IPv4, 128 for IPv6)
-- **Flat view** fallback for a classic two-column layout, with light and dark themes
+### 🎮 3D bit map
+- **Animated address bit map**: every bit of the address as a 3D cube that tilts with your cursor. Network bits are red and raised, host bits are green and low (32 bits for IPv4, 128 for IPv6)
+- Clean two-column layout with light and dark themes
 
 ### 🔍 IP insight
 For the searched address, a detail card shows:
@@ -71,10 +70,10 @@ For the searched address, a detail card shows:
 <table>
   <tr>
     <td width="50%"><img src="docs/screenshots/bitmap-insight.png" alt="3D address bit map and IP insight card"><br><sub><b>Address bit map + IP insight</b></sub></td>
-    <td width="50%"><img src="docs/screenshots/subnet-table.png" alt="Subnet table station in the 3D scene"><br><sub><b>Subnet table with CLI / Pool buttons</b></sub></td>
+    <td width="50%"><img src="docs/screenshots/subnet-table.png" alt="Subnet table with CLI and Pool buttons"><br><sub><b>Subnet table with CLI / Pool buttons</b></sub></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/screenshots/flat-light-ipv6.png" alt="Flat light theme with an IPv6 calculation"><br><sub><b>Flat view, light theme, IPv6</b></sub></td>
+    <td width="50%"><img src="docs/screenshots/flat-light-ipv6.png" alt="Light theme with an IPv6 calculation"><br><sub><b>Light theme, IPv6</b></sub></td>
     <td width="50%"><img src="docs/screenshots/mikrotik-export.png" alt="MikroTik IP pool export dialog"><br><sub><b>MikroTik IP pool export</b></sub></td>
   </tr>
 </table>
@@ -99,25 +98,11 @@ python3 -m http.server 8080
 
 > The page loads Tailwind CSS and fonts from CDNs, so an internet connection is needed for full styling.
 
-## 🎮 3D scene controls
-
-On desktop (≥ 900 px wide, without reduced-motion) SubnetIQ opens in 3D mode. Phones open in the flat view by default. Your choice is remembered.
-
-| Action | How |
-| --- | --- |
-| Look around | Drag with the mouse |
-| Change station | Scroll wheel, `←` / `→`, or keys `1`–`5` |
-| Jump to a station | Click the HUD navigation or a neighbouring panel |
-| Switch 3D ↔ flat | `F`, or the **Flat view / Enter 3D** button |
-
 ## ⌨️ Keyboard shortcuts
 
 | Key | Action |
 | --- | --- |
 | `/` | Focus the IP search field |
-| `F` | Toggle 3D scene / flat view |
-| `←` `→` | Previous / next station (3D) |
-| `1` – `5` | Jump to a station (3D) |
 | `?` | Show the shortcuts dialog |
 | `Esc` | Close dialogs |
 
@@ -151,7 +136,7 @@ add name=Customers ranges=8.8.1.2-8.8.1.254
 | --- | --- |
 | Markup / logic | One `index.html`, vanilla JavaScript (IPv6 maths uses `BigInt`) |
 | Styling | Tailwind CSS Play CDN (v3.4.17) + CSS variables for light/dark themes |
-| 3D | Pure CSS 3D transforms, with no WebGL and no 3D library |
+| 3D bit map | Pure CSS 3D transforms, with no WebGL and no 3D library |
 | Fonts | IBM Plex via Google Fonts |
 | Lookups | [ipwho.is](https://ipwho.is), [ipify](https://www.ipify.org), [RIPEstat](https://stat.ripe.net), [ipapi.co](https://ipapi.co) |
 
@@ -159,7 +144,7 @@ add name=Customers ranges=8.8.1.2-8.8.1.254
 
 - **No analytics, no tracking scripts, no backend.** All subnet maths runs in your browser.
 - To show your public IP and ISP/ASN details, the page makes requests to the third-party services listed above. Those services see the request like any normal website visit.
-- `localStorage` is used only for two preferences: the theme (`subnetiq-theme`) and the 3D/flat choice (`subnetiq3d`).
+- `localStorage` is used only to remember your theme choice (`subnetiq-theme`).
 
 ## 🗂️ Project structure
 
