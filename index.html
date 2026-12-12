@@ -3389,9 +3389,6 @@
         help.setAttribute('role', 'dialog'); help.setAttribute('aria-modal', 'true'); help.setAttribute('aria-labelledby', 'help-title');
         var rows = [
           ['Focus the IP field', '/'],
-          ['Switch 3D \u2194 flat view', 'F'],
-          ['Next / previous panel (3D)', '\u2192  \u2190'],
-          ['Jump to a panel (3D)', '1 \u2013 5'],
           ['Show / hide this help', '?'],
           ['Close dialogs', 'Esc']
         ];
@@ -3424,13 +3421,12 @@
           if (active) go(0);
           var ip = $('ip'); if (ip) { ip.focus(); ip.select(); }
         } else if (e.key === '?') { e.preventDefault(); helpToggle(true); }
-        else if (e.key === 'f' || e.key === 'F') { e.preventDefault(); setMode(!active); }
       });
 
       build();
-      var pref = store('subnetiq3d');
-      if (pref === '1' || (pref === null && innerWidth >= 900 && !reduce)) setMode(true);
-      else enterBtn.hidden = false;
+      // Full 3D scene is switched off: the app always uses the flat layout.
+      enterBtn.hidden = true;
+      store('subnetiq3d', '0');
       window.__siq3d = { go: go, setMode: setMode, state: function () { return { active: active, idx: idx }; } };
     })();
   </script>
