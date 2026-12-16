@@ -18,7 +18,7 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link
-    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Arabic:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;600&display=swap"
     rel="stylesheet">
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
@@ -80,16 +80,32 @@
     body {
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, 'IBM Plex Sans', BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+      font-family: -apple-system, 'IBM Plex Sans', BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, 'Noto Sans Bengali', 'Noto Sans Devanagari', 'Noto Sans Arabic', 'Noto Sans Thai', 'Noto Sans', 'Segoe UI', 'Nirmala UI', 'Kohinoor Bangla', 'Arial Unicode MS', sans-serif;
       -webkit-font-smoothing: antialiased;
+      /* every language must stay selectable / copyable as real text */
+      -webkit-user-select: text;
+      user-select: text;
+      text-rendering: optimizeLegibility;
+      font-variant-ligatures: normal;
     }
+
+    /* Text that comes from outside (ISP names, locations, shared links) can be in any script:
+       keep it as plain selectable text, no letter-spacing / forced case that would split conjuncts. */
+    #my-conn, #my-conn *, #isp, #isp * {
+      letter-spacing: normal !important;
+      text-transform: none !important;
+      -webkit-user-select: text !important;
+      user-select: text !important;
+      unicode-bidi: plaintext;
+    }
+    #ip { unicode-bidi: plaintext; }
 
     ::selection {
       background: rgba(239, 68, 68, .35);
     }
 
     .mono {
-      font-family: 'IBM Plex Mono', 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-family: 'IBM Plex Mono', 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Noto Sans Bengali', 'Noto Sans Devanagari', 'Noto Sans Arabic', 'Noto Sans Thai', 'Nirmala UI', 'Kohinoor Bangla', monospace;
     }
 
     /* Terminal panel */
